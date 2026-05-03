@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Type play</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>像素路径生成器 Pro - TECH-EVO</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/loaders/GLTFLoader.js"></script>
+    <style>
+        :root {
+            --bg: #dfdede; 
+            --panel: #dfdede;
+            --text-main: #2a2a2a;
+            --text-sub: #666666;
+            --accent: #008cff;
+        }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body { 
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Microsoft YaHei', sans-serif; 
+        background: var(--bg); color: var(--text-main); margin: 0; 
+        display: flex; justify-content: center; align-items: center; 
+        height: 100vh; width: 100vw; overflow: hidden;
+    }
+
+    .container { display: flex; width: 100vw; height: 100vh; gap: 0; max-width: none; }
+
+    .sidebar {
+        flex: 0 0 310px; 
+        background: var(--panel); border-right: 1px solid rgba(0,0,0,0.05);
+        padding: 20px; display: flex; flex-direction: column;
+        position: relative; z-index: 10;
+    }
+
+    .text-input-container {
+        border: 1px solid rgba(0,0,0,0.1); background: #fff;
+        display: flex; flex-direction: column; margin-bottom: 15px;
+    }
+
+    textarea { 
+        width: 100%; height: 80px; padding: 10px; border: none; outline: none; 
+        font-size: 12px; font-weight: normal; font-family: inherit; resize: none;
+        background: transparent;
+    }
+
+    .controls-group { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .item { display: flex; flex-direction: column; gap: 12px; margin-bottom: 8px; }
+    label { font-size: 9px; color: var(--text-sub); text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
+    label span { color: #000; font-weight: bold; }
+
+    input[type=range] { -webkit-appearance: none; background: #fff; height: 2px; outline: none; width: 100%; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; background: #000; cursor: pointer; }
+
+    .color-row { display: flex; gap: 5px; }
+    .color-item { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+    input[type=color] { -webkit-appearance: none; border: 1px solid rgba(0,0,0,0.1); width: 100%; height: 24px; cursor: pointer; background: #fff; padding: 2px; }
+    input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type=color]::-webkit-color-swatch { border: none; }
+
+    .file-input-wrapper {
+        position: relative; width: 100%; height: 32px;
+        background: #fff; border: 1px solid rgba(0,0,0,0.1);
+        display: flex; align-items: center; overflow: hidden;
+    }
+    #upload { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 1; }
+    
+    .font-display-container { 
+        display: flex; width: 100%; height: 100%; 
+        align-items: center; justify-content: center; 
+        padding: 0 30px; 
+        pointer-events: none; z-index: 2; 
+        position: relative;
+    }
+    #fileNameDisplay { 
+        font-size: 10px; color: #000; font-weight: normal; 
+        text-transform: uppercase; white-space: nowrap; 
+        overflow: hidden; text-overflow: ellipsis; 
+        text-align: center; 
+        flex: 1;
+    }
+    #clearFile { 
+        pointer-events: auto; font-size: 14px; 
+        font-weight: 200; font-family: Arial, sans-serif; cursor: pointer; 
+        color: #999; display: none; 
+        position: absolute; right: 10px; 
+    }
+
+    .pause-icon-btn { 
+        cursor: pointer; font-size: 10px; color: #000; user-select: none; font-weight: bold; 
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 12px; height: 9px; line-height: 1; transform: scaleY(0.7); transform-origin: center;
+        margin-left: 2px; transition: transform 0.1s ease;
+    }
+    .pause-icon-btn.is-play { transform: scale(0.7, 0.7); }
+    .pause-icon-btn:hover { opacity: 0.5; }
+
+    .toggle-graph-btn {
+        cursor: pointer; display: flex; align-items: center; opacity: 0.7; transition: 0.2s; color: #000;
+        margin-right: 4px; 
+    }
+    .toggle-graph-btn:hover { opacity: 1; }
+
+    .font-upload-area { display: flex; align-items: center; gap: 6px; }
+    .font-upload-wrapper { cursor: pointer; display: flex; align-items: center; color: #000; gap: 3px; transition: opacity 0.2s; }
+    .font-upload-wrapper:hover { opacity: 0.6; }
+    .font-upload-wrapper span { font-size: 10px; font-weight: normal; text-transform: none !important; }
+    #fontStatus { display: none; align-items: center; gap: 4px; }
+    #fontNameText { font-size: 9px; color: var(--text-sub); text-transform: uppercase; font-weight: normal; }
+    #clearFont { cursor: pointer; font-size: 12px; color: #999; font-family: Arial; line-height: 1; margin-left: 1px; }
+    #clearFont:hover { color: #000; }
+    #fontFile { display: none; }
+
+    .tab-group { display: flex; border: 1px solid rgba(0,0,0,0.1); background: #fff; }
+    .tab { flex: 1; padding: 10px 0; text-align: center; font-size: 10px; cursor: pointer; text-transform: uppercase; color: var(--text-sub); }
+    .tab.active { background: #000; color: #fff; }
+
+    .main-content { flex: 1; background: transparent; position: relative; overflow: hidden; display: flex; justify-content: center; align-items: center; transition: background-color 0.2s; }
+    #canvas-wrapper { position: relative; display: flex; justify-content: center; align-items: center; }
+    
+    canvas { display: block; image-rendering: pixelated; box-shadow: 0 0 50px rgba(0,0,0,0.8); visibility: hidden; }
+
+    .bottom-actions { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-bottom: 10px; }
+    .btn-row { display: flex; gap: 4px; }
+    .btn-row button { flex: 1; padding: 8px 0; font-size: 9px; }
+    button { padding: 12px; border: 1px solid #000; background: #1a1a1a; color: #fff; cursor: pointer; transition: 0.3s; text-transform: uppercase; font-size: 10px; }
+    .btn-secondary { background: #ccc !important; color: #000 !important; border: none !important; }
+    .copyright { font-size: 9px; color: var(--text-sub); text-align: center; opacity: 0.7; margin-top: 5px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="sidebar">
+        <label style="margin-bottom: 10px;">
+            Input Content / 文字内容
+            <div class="font-upload-area">
+                <div id="fontStatus">
+                    <span id="fontNameText">FONT</span>
+                    <span id="clearFont" onclick="resetFont(event)">×</span>
+                </div>
+                <label for="fontFile" class="font-upload-wrapper" title="上传自定义字体 (TTF/OTF)">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="4" y1="21" x2="20" y2="21"></line>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <span>Aa</span>
+                    <input type="file" id="fontFile" accept=".ttf,.otf">
+                </label>
+            </div>
+        </label>
+        <div class="text-input-container">
+            <textarea id="textInput" spellcheck="false">PIXEL PATH - MULTIMEDIA SERIES</textarea>
+        </div>
+
+<div class="controls-group">
+        <div class="item">
+            <label>
+                Upload Media / 多媒体上传
+                <div class="toggle-graph-btn" onclick="toggleGraphVisibility()" title="隐藏/显示底层图形只留文字">
+                    <svg id="eye-open" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    <svg id="eye-closed" style="display:none;" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                </div>
+            </label>
+            <div class="file-input-wrapper">
+                <div class="font-display-container">
+                    <span id="fileNameDisplay">IMAGE / VIDEO</span>
+                    <span id="clearFile" onclick="clearSelectedFile(event)">×</span>
+                </div>
+                <input type="file" id="upload" accept="image/jpeg,image/png,image/svg+xml,video/mp4,video/x-m4v,video/quicktime,video/*,.glb,.gltf">
+            </div>
+        </div>
+        
+        <div class="item">
+            <label>Visual Styles / 视觉色彩</label>
+            <div class="color-row">
+                <div class="color-item">
+                    <label style="font-size:7px;">Canvas BG</label>
+                    <input type="color" id="bgCol" value="#ffffff">
+                </div>
+                <div class="color-item">
+                    <label style="font-size:7px;">Graph</label>
+                    <input type="color" id="graphCol" value="#000000">
+                </div>
+                <div class="color-item">
+                    <label style="font-size:7px;">Text</label>
+                    <input type="color" id="textCol" value="#ffffff">
+                </div>
+            </div>
+        </div>
+
+        <div class="item">
+            <label>
+                Canvas Ratio / 画布比例
+                <span id="pauseBtn" class="pause-icon-btn is-play" onclick="togglePause()">▶</span>
+            </label>
+            <div class="tab-group">
+                <div id="ratio-full" class="tab active" onclick="setRatio('full')">Full</div>
+                <div id="ratio-34" class="tab" onclick="setRatio('3:4')">3:4</div>
+            </div>
+        </div>
+        
+        <div class="item">
+            <label>Pixel Resolution / 像素分辨率 <span id="resVal">80</span></label>
+            <input type="range" id="resolution" min="40" max="250" value="80">
+        </div>
+        <div class="item">
+            <label>Threshold / 纯黑阈值 <span id="threshVal">210</span></label>
+            <input type="range" id="threshold" min="0" max="255" value="210">
+        </div>
+        <div class="item">
+            <label>Text Density / 文字密度 <span id="densityVal">0.15</span></label>
+            <input type="range" id="density" min="0.05" max="0.5" step="0.01" value="0.15">
+        </div>
+        <div class="item">
+            <label>Font Size / 字体大小 <span id="fontScaleVal">0.9</span></label>
+            <input type="range" id="fontScale" min="0.3" max="2.0" step="0.1" value="0.9">
+        </div>
+        
+        <div class="item" id="speedControl" style="display: none;">
+            <label>Motion Speed / 运动速度 <span id="speedVal">1.0</span></label>
+            <input type="range" id="speed" min="0.1" max="3.0" step="0.1" value="1.0">
+        </div>
+    </div>
+
+    <div class="bottom-actions">
+        <label style="margin-bottom: 4px;">Export / 导出渲染</label>
+        <div class="btn-row">
+            <button onclick="downloadImage('jpg')">JPG</button>
+            <button onclick="downloadImage('png')">PNG</button>
+            <button onclick="exportSVG()">SVG</button>
+            <button id="recordBtn" onclick="toggleRecord()">MP4</button>
+        </div>
+        <div class="btn-row"><button onclick="randomizeParams()" class="btn-secondary">随机效果功能</button></div>
+        <div class="copyright">© 2026 Pixel Path by Type Play</div>
+    </div>
+</div>
+
+<div class="main-content" id="container">
+    <div id="canvas-wrapper">
+        <canvas id="mainCanvas"></canvas>
+    </div>
+</div>
+</div>
+<script>
+    const upload = document.getElementById('upload');
+    const fontFile = document.getElementById('fontFile');
+    const textInput = document.getElementById('textInput');
+    const resSlider = document.getElementById('resolution');
+    const fontScaleSlider = document.getElementById('fontScale');
+    const threshSlider = document.getElementById('threshold');
+    const densitySlider = document.getElementById('density');
+    const speedSlider = document.getElementById('speed'); 
+    const bgColInput = document.getElementById('bgCol');
+    const graphColInput = document.getElementById('graphCol');
+    const textColInput = document.getElementById('textCol');
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const container = document.getElementById('container');
+    
+    let currentSource = null, sourceType = 'image', currentRatio = 'full', graphicScale = 0.7; 
+    let isPaused = true; 
+    let showGraph = true; 
+    let scene, camera, renderer, model;
+    let customFont = '"Courier New", monospace'; 
+    let mediaRecorder, recordedChunks = [], isRecording = false;
+    let dynamicTime = 0; 
+    let recordingProgressTimer;
+    let isRenderLoopStarted = false; 
+
+    window.onload = () => { loadDefaultSource(); };
+
+    function loadDefaultSource() {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.src = 'data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyB0cmFuc2Zvcm09InJvdGF0ZSgzNSwgNTAsIDUwKSI+PHBhdGggZD0iTSA1MCAxOC41IEMgNDMgMjUuNSwgMjkgMjUuNSwgMTEuNSAyOSBDIDIyIDM5LjUsIDM2IDUwLCA0NC40IDQ2LjUgQyAzOS41IDU3LCAzMi41IDcxLCAyMiA4NSBDIDM2IDc0LjUsIDQ2LjUgNjQsIDUwIDUzLjUgQyA1My41IDY0LCA2NCA3NC41LCA3OCA4NSBDIDY3LjUgNzEsIDYwLjUgNTcsIDU1LjYgNDYuNSBDIDY0IDUwLCA3OCAzOS41LCA4OC41IDI5IEMgNzEgMjUuNSwgNTcgMjUuNSwgNTAgMTguNSBaIiBmaWxsPSIjMDAwIi8+PC9nPjwvc3ZnPg==';
+        img.onload = () => { 
+            currentSource = img; 
+            sourceType = 'image'; 
+            if (!isRenderLoopStarted) {
+                isRenderLoopStarted = true;
+                renderLoop();
+            }
+        };
+    }
+
+    fontFile.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const fontName = 'CustomFont_' + Date.now();
+            const fontFace = new FontFace(fontName, event.target.result);
+            fontFace.load().then((loadedFace) => {
+                document.fonts.add(loadedFace);
+                customFont = fontName;
+                document.getElementById('fontNameText').innerText = file.name.substring(0, 5);
+                document.getElementById('fontStatus').style.display = 'flex';
+            }).catch(err => alert("字体格式不支持"));
+        };
+        reader.readAsArrayBuffer(file);
+    };
+
+    function resetFont(e) {
+        e.preventDefault();
+        customFont = '"Courier New", monospace';
+        fontFile.value = "";
+        document.getElementById('fontStatus').style.display = 'none';
+    }
+
+    function toggleGraphVisibility() {
+        showGraph = !showGraph;
+        document.getElementById('eye-open').style.display = showGraph ? 'block' : 'none';
+        document.getElementById('eye-closed').style.display = showGraph ? 'none' : 'block';
+        if (!showGraph) { textColInput.value = '#000000'; } else { graphColInput.value = '#000000'; textColInput.value = '#ffffff'; }
+    }
+
+    function togglePause() {
+        isPaused = !isPaused;
+        const btn = document.getElementById('pauseBtn');
+        btn.innerText = isPaused ? '▶' : '||';
+        btn.classList.toggle('is-play', isPaused);
+        document.getElementById('speedControl').style.display = isPaused ? 'none' : 'flex';
+        if (sourceType === 'video' && currentSource) {
+            if (isPaused) currentSource.pause();
+            else { currentSource.playbackRate = parseFloat(speedSlider.value); currentSource.play().catch(e => {}); }
+        }
+    }
+
+    function renderLoop() { process(); requestAnimationFrame(renderLoop); }
+
+    function setRatio(r) {
+        currentRatio = r;
+        document.getElementById('ratio-full').classList.toggle('active', r === 'full');
+        document.getElementById('ratio-34').classList.toggle('active', r === '3:4');
+        
+        if (r === '3:4') {
+            container.style.backgroundColor = '#000000';
+            canvas.style.boxShadow = 'none';
+        } else {
+            container.style.backgroundColor = 'transparent';
+            canvas.style.boxShadow = '0 0 50px rgba(0,0,0,0.8)';
+        }
+    }
+
+    [resSlider, fontScaleSlider, threshSlider, densitySlider, speedSlider, textInput].forEach(el => {
+        el.oninput = () => {
+            if(el.id === 'resolution') document.getElementById('resVal').innerText = el.value;
+            if(el.id === 'fontScale') document.getElementById('fontScaleVal').innerText = el.value;
+            if(el.id === 'threshold') document.getElementById('threshVal').innerText = el.value;
+            if(el.id === 'density') document.getElementById('densityVal').innerText = el.value;
+            if(el.id === 'speed') document.getElementById('speedVal').innerText = el.value;
+            if(el.id === 'speed' && sourceType === 'video' && currentSource && !isPaused) {
+                currentSource.playbackRate = parseFloat(el.value);
+            }
+        };
+    });
+
+    container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        graphicScale = Math.min(Math.max(0.1, graphicScale * (e.deltaY > 0 ? 0.95 : 1.05)), 100);
+    }, { passive: false });
+
+    function formatFileName(name) {
+        const maxLen = 22; 
+        if (name.length <= maxLen) return name.toUpperCase();
+        return (name.substring(0, 8) + "..." + name.substring(name.length - 10)).toUpperCase();
+    }
+
+    upload.onchange = (e) => {
+        const file = e.target.files[0];
+        if(!file) return;
+
+        // 保持滑块上的默认显示数值效果
+        document.getElementById('resVal').innerText = resSlider.value;
+        document.getElementById('fontScaleVal').innerText = fontScaleSlider.value;
+        document.getElementById('threshVal').innerText = threshSlider.value;
+        document.getElementById('densityVal').innerText = densitySlider.value;
+        document.getElementById('speedVal').innerText = speedSlider.value;
+
+        const url = URL.createObjectURL(file);
+        const fileName = file.name.toLowerCase();
+        document.getElementById('fileNameDisplay').innerText = formatFileName(file.name);
+        document.getElementById('clearFile').style.display = "inline-block"; 
+
+        if (fileName.endsWith('.glb') || fileName.endsWith('.gltf')) initThreeJS(url);
+        else if (file.type.startsWith('video/') || fileName.endsWith('.mp4') || fileName.endsWith('.mov') || fileName.endsWith('.m4v')) initVideo(url);
+        else { const img = new Image(); img.crossOrigin = "anonymous"; img.onload = () => { currentSource = img; sourceType = 'image'; }; img.src = url; }
+    };
+
+    function initVideo(url) {
+        const video = document.createElement('video');
+        video.setAttribute('playsinline', ''); 
+        video.setAttribute('webkit-playsinline', '');
+        video.crossOrigin = "anonymous";
+        video.muted = true; video.loop = true; video.preload = "auto";
+        video.src = url;
+        
+        isPaused = false;
+        const btn = document.getElementById('pauseBtn');
+        btn.innerText = '||';
+        btn.classList.remove('is-play');
+        document.getElementById('speedControl').style.display = 'flex';
+
+        video.onloadeddata = () => { 
+            currentSource = video; 
+            sourceType = 'video'; 
+            video.playbackRate = parseFloat(speedSlider.value);
+            video.play().catch(e => {});
+            process(); // 上传就即时显示视频效果
+        };
+        video.load();
+    }
+
+    function initThreeJS(url) {
+        if (!renderer) {
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(512, 512);
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+            camera.position.z = 2;
+            const light = new THREE.DirectionalLight(0xffffff, 3);
+            light.position.set(1, 1, 1);
+            scene.add(light, new THREE.AmbientLight(0xffffff, 1));
+        }
+        
+        new THREE.GLTFLoader().load(url, (gltf) => {
+            if (model) scene.remove(model);
+            model = gltf.scene; scene.add(model);
+            const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).length();
+            model.scale.setScalar(1.2 / size);
+            renderer.render(scene, camera);
+            currentSource = renderer.domElement; sourceType = 'glb';
+        });
+    }
+
+    function drawFrame(context, targetW, targetH, isExport, format) {
+        if (!currentSource) return;
+        const colBG = bgColInput.value, colGraph = graphColInput.value, colText = textColInput.value;
+        if (isExport && format === 'png') context.clearRect(0, 0, targetW, targetH);
+        else { context.fillStyle = colBG; context.fillRect(0, 0, targetW, targetH); }
+
+        const res = parseInt(resSlider.value);
+        const offCanvas = document.createElement('canvas');
+        const offCtx = offCanvas.getContext('2d');
+        offCanvas.width = res; offCanvas.height = Math.ceil(res * (targetH / targetW));
+        offCtx.fillStyle = "white"; offCtx.fillRect(0, 0, offCanvas.width, offCanvas.height);
+
+        if (sourceType === 'glb' && model && !isExport) renderer.render(scene, camera);
+
+        let sW = (sourceType === 'video') ? currentSource.videoWidth : (sourceType === 'glb' ? 512 : currentSource.width);
+        let sH = (sourceType === 'video') ? currentSource.videoHeight : (sourceType === 'glb' ? 512 : currentSource.height);
+        if (!sW || !sH) return; 
+
+        let drawW = offCanvas.width * graphicScale, drawH = (offCanvas.width * (sH / sW)) * graphicScale;
+        offCtx.drawImage(currentSource, (offCanvas.width - drawW) / 2, (offCanvas.height - drawH) / 2, drawW, drawH);
+
+        const data = offCtx.getImageData(0, 0, offCanvas.width, offCanvas.height).data;
+        const thresh = parseInt(threshSlider.value), step = targetW / res, textArr = textInput.value.split('');
+        const density = parseFloat(densitySlider.value), fScale = parseFloat(fontScaleSlider.value);
+        let charIdx = 0;
+
+        context.font = `bold ${step * fScale}px ${customFont}`;
+        context.textAlign = 'center'; context.textBaseline = 'middle';
+        const timeFloor = (isPaused && !isRecording) ? 0 : Math.floor(dynamicTime);
+
+        for (let i = 0; i < data.length; i += 4) {
+            if ((data[i] + data[i + 1] + data[i + 2]) / 3 < thresh) {
+                const pxIdx = i / 4, ox = pxIdx % offCanvas.width, oy = Math.floor(pxIdx / offCanvas.width);
+                const cx = ox * step, cy = oy * step;
+                if (showGraph) {
+                    context.fillStyle = colGraph;
+                    context.fillRect(Math.floor(cx) - 1, Math.floor(cy) - 1, Math.ceil(step) + 2, Math.ceil(step) + 2);
+                }
+                const noise = Math.abs(Math.sin(ox * 12.98 + oy * 78.23 + timeFloor) * 43758.54) % 1;
+                if (noise < density) {
+                    context.fillStyle = colText;
+                    context.fillText((textArr[charIdx++ % textArr.length] || ""), cx + step / 2, cy + step / 2);
+                }
+            }
+        }
+    }
+
+    function process() {
+        let maxW = container.clientWidth, maxH = container.clientHeight, w, h;
+        if (currentRatio === '3:4') {
+            h = maxH * 0.85; w = h * 0.75;
+            if (w > maxW * 0.85) { w = maxW * 0.85; h = w / 0.75; }
+        } else { w = maxW; h = maxH; }
+        canvas.width = w; canvas.height = h;
+
+        if (!currentSource) {
+            ctx.fillStyle = bgColInput.value || '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            return;
+        }
+
+        let currentSpeed = parseFloat(speedSlider.value);
+        if (!isPaused || isRecording) {
+            dynamicTime += 0.2 * (isRecording && sourceType === 'video' ? 1.0 : currentSpeed); 
+            if (sourceType === 'glb' && model) model.rotation.y += 0.01 * currentSpeed;
+        }
+        
+        drawFrame(ctx, w, h, false, 'view');
+        
+        if (canvas.style.visibility !== 'visible') {
+            canvas.style.visibility = 'visible';
+        }
+    }
+
+    function toggleRecord() {
+        const btn = document.getElementById('recordBtn');
+        if (!isRecording) {
+            recordedChunks = [];
+            const stream = canvas.captureStream(30);
+            const types = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+            const supportedType = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+            
+            mediaRecorder = new MediaRecorder(stream, supportedType ? { mimeType: supportedType, videoBitsPerSecond: 5000000 } : {});
+            mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+            
+            mediaRecorder.onstop = () => {
+                clearInterval(recordingProgressTimer);
+                btn.innerText = "MP4";
+                const blob = new Blob(recordedChunks, { type: supportedType || 'video/mp4' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = `pixel-path-${Date.now()}.mp4`; a.click();
+                
+                if (sourceType === 'video') {
+                    currentSource.onended = null;
+                    currentSource.loop = true;
+                    if (!isPaused) {
+                        currentSource.play().catch(e => {});
+                    } else {
+                        currentSource.pause();
+                    }
+                }
+            };
+
+            if (sourceType === 'video' && currentSource.duration && currentSource.duration !== Infinity) {
+                currentSource.pause();
+                currentSource.currentTime = 0;
+                currentSource.loop = false;
+                
+                currentSource.onended = () => { if(isRecording) toggleRecord(); };
+                
+                setTimeout(() => {
+                    mediaRecorder.start();
+                    currentSource.play();
+                    isRecording = true;
+                    startProgressUpdate(currentSource.duration);
+                }, 100);
+            } else {
+                const defaultDuration = 5;
+                mediaRecorder.start();
+                isRecording = true;
+                startProgressUpdate(defaultDuration);
+                setTimeout(() => { if(isRecording) toggleRecord(); }, defaultDuration * 1000);
+            }
+        } else {
+            mediaRecorder.stop();
+            isRecording = false;
+        }
+    }
+
+    function startProgressUpdate(duration) {
+        const btn = document.getElementById('recordBtn');
+        const startTime = Date.now();
+        recordingProgressTimer = setInterval(() => {
+            let elapsed;
+            if (sourceType === 'video') {
+                elapsed = currentSource.currentTime;
+            } else {
+                elapsed = (Date.now() - startTime) / 1000;
+            }
+            let percent = Math.min(Math.floor((elapsed / duration) * 100), 99);
+            btn.innerText = percent + "%";
+        }, 100);
+    }
+
+    function clearSelectedFile(e) {
+        e.preventDefault(); upload.value = ""; 
+        document.getElementById('fileNameDisplay').innerText = "IMAGE / VIDEO";
+        document.getElementById('clearFile').style.display = "none";
+        if (model) scene.remove(model); 
+        loadDefaultSource(); 
+        
+        isPaused = true;
+        const btn = document.getElementById('pauseBtn');
+        btn.innerText = '▶';
+        btn.classList.add('is-play');
+        document.getElementById('speedControl').style.display = 'none';
+
+        bgColInput.value = '#ffffff';
+        graphColInput.value = '#000000';
+        textColInput.value = '#ffffff';
+
+        showGraph = true;
+        document.getElementById('eye-open').style.display = 'block';
+        document.getElementById('eye-closed').style.display = 'none';
+    }
+
+    function downloadImage(fmt) {
+        const hrCanvas = document.createElement('canvas');
+        const hrCtx = hrCanvas.getContext('2d');
+        const baseW = 3508; 
+        let maxW = container.clientWidth, maxH = container.clientHeight, w, h;
+        if (currentRatio === '3:4') {
+            h = maxH * 0.85; w = h * 0.75;
+            if (w > maxW * 0.85) { w = maxW * 0.85; h = w / 0.75; }
+        } else { w = maxW; h = maxH; }
+        const baseH = Math.floor(baseW * (h / w));
+        hrCanvas.width = baseW; hrCanvas.height = baseH;
+        drawFrame(hrCtx, baseW, baseH, true, fmt);
+        const link = document.createElement('a');
+        link.download = `pixel-path-${Date.now()}.${fmt}`;
+        link.href = hrCanvas.toDataURL(fmt === 'png' ? 'image/png' : 'image/jpeg', 1.0);
+        link.click();
+    }
+
+    // 辅助函数：将字符转换为矢量 Path
+    function getGlyphPath(char, size) {
+        const tempCanvas = document.createElement('canvas');
+        const tCtx = tempCanvas.getContext('2d');
+        const rSize = 64; 
+        tempCanvas.width = tempCanvas.height = rSize;
+        tCtx.font = `bold ${rSize * 0.8}px ${customFont}`;
+        tCtx.textAlign = 'center'; tCtx.textBaseline = 'middle';
+        tCtx.fillStyle = '#000';
+        tCtx.fillText(char, rSize / 2, rSize / 2);
+
+        const imgData = tCtx.getImageData(0, 0, rSize, rSize).data;
+        let d = "";
+        const u = 1 / rSize;
+        for (let y = 0; y < rSize; y++) {
+            for (let x = 0; x < rSize; x++) {
+                if (imgData[(y * rSize + x) * 4 + 3] > 128) {
+                    const nx = (x / rSize - 0.5).toFixed(3);
+                    const ny = (y / rSize - 0.5).toFixed(3);
+                    d += `M${nx},${ny}h${u}v${u}h-${u}z `;
+                }
+            }
+        }
+        return d || "M0,0";
+    }
+
+    function exportSVG() {
+        if (!currentSource) return;
+        const baseW = 2000; 
+        let maxW = container.clientWidth, maxH = container.clientHeight, w, h;
+        if (currentRatio === '3:4') {
+            h = maxH * 0.85; w = h * 0.75;
+            if (w > maxW * 0.85) { w = maxW * 0.85; h = w / 0.75; }
+        } else { w = maxW; h = maxH; }
+        const targetH = Math.floor(baseW * (h / w));
+        const res = parseInt(resSlider.value);
+        const step = baseW / res;
+        
+        const offCanvas = document.createElement('canvas');
+        const offCtx = offCanvas.getContext('2d');
+        offCanvas.width = res; offCanvas.height = Math.ceil(res * (targetH / baseW));
+        offCtx.fillStyle = "white"; offCtx.fillRect(0, 0, offCanvas.width, offCanvas.height);
+        
+        let sW = (sourceType === 'video') ? currentSource.videoWidth : (sourceType === 'glb' ? 512 : currentSource.width);
+        let sH = (sourceType === 'video') ? currentSource.videoHeight : (sourceType === 'glb' ? 512 : currentSource.height);
+        let drawW = offCanvas.width * graphicScale;
+        let drawH = (offCanvas.width * (sH / sW)) * graphicScale;
+        offCtx.drawImage(currentSource, (offCanvas.width - drawW) / 2, (offCanvas.height - drawH) / 2, drawW, drawH);
+        
+        const data = offCtx.getImageData(0, 0, offCanvas.width, offCanvas.height).data;
+        const textStr = textInput.value;
+        const uniqueChars = [...new Set(textStr)]; 
+        const density = parseFloat(densitySlider.value);
+        const fScale = parseFloat(fontScaleSlider.value);
+        const fontSize = step * fScale;
+        
+        const colBG = bgColInput.value, colGraph = graphColInput.value, colText = textColInput.value;
+        const timeFloor = (isPaused && !isRecording) ? 0 : Math.floor(dynamicTime);
+        
+        // 增加命名空间以确保兼容性
+        let svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${baseW} ${targetH}" width="${baseW}" height="${targetH}">`;
+        
+        // Defs: 将文字转曲线为 Path
+        svg += `<defs>`;
+        uniqueChars.forEach((char, idx) => {
+            const pathData = getGlyphPath(char, fontSize);
+            svg += `<path id="glyph-${idx}" d="${pathData}" />`;
+        });
+        svg += `</defs>`;
+
+        svg += `<rect width="${baseW}" height="${targetH}" fill="${colBG}" />`;
+        
+        let shapes = '', glyphs = '', charIdx = 0;
+        
+        for (let i = 0; i < data.length; i += 4) {
+            if ((data[i] + data[i + 1] + data[i + 2]) / 3 < parseInt(threshSlider.value)) {
+                const pxIdx = i / 4;
+                const ox = pxIdx % offCanvas.width, oy = Math.floor(pxIdx / offCanvas.width);
+                const cx = ox * step, cy = oy * step;
+                
+                if (showGraph) {
+                    shapes += `<rect x="${Math.floor(cx) - 1}" y="${Math.floor(cy) - 1}" width="${Math.ceil(step) + 2}" height="${Math.ceil(step) + 2}" fill="${colGraph}" shape-rendering="crispEdges" />`;
+                }
+                
+                const noise = Math.abs(Math.sin(ox * 12.98 + oy * 78.23 + timeFloor) * 43758.54) % 1;
+                if (noise < density) {
+                    const char = textStr[charIdx++ % textStr.length];
+                    const glyphIdx = uniqueChars.indexOf(char);
+                    // 修正后的 transform 逻辑：先 translate 到中心，再 scale 到目标尺寸
+                    glyphs += `<use xlink:href="#glyph-${glyphIdx}" transform="translate(${cx + step / 2}, ${cy + step / 2}) scale(${fontSize})" fill="${colText}" />`;
+                }
+            }
+        }
+        
+        svg += `${shapes}${glyphs}</svg>`;
+        const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a'); link.href = url; link.download = `pixel-path-${Date.now()}.svg`; link.click();
+    }
+
+    function randomizeParams() {
+        const randomHex = () => '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6, '0');
+        resSlider.value = Math.floor(Math.random() * 210 + 40);
+        fontScaleSlider.value = (Math.random() * 1.2 + 0.5).toFixed(1);
+        threshSlider.value = Math.floor(Math.random() * 256);
+        densitySlider.value = (Math.random() * 0.45 + 0.05).toFixed(2);
+        bgColInput.value = randomHex(); graphColInput.value = randomHex(); textColInput.value = randomHex();
+        document.getElementById('resVal').innerText = resSlider.value;
+        document.getElementById('fontScaleVal').innerText = fontScaleSlider.value;
+        document.getElementById('threshVal').innerText = threshSlider.value;
+        document.getElementById('densityVal').innerText = densitySlider.value;
+    }
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
